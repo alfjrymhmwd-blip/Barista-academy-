@@ -1,5 +1,5 @@
 // أكاديمية الباريستا — keeps the app and its fonts available offline.
-const SHELL = "barista-shell-v1";
+const SHELL = "barista-shell-v2";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
