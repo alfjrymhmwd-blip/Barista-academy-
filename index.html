@@ -109,7 +109,7 @@ input[type=range] { width: 100%; accent-color: var(--scale-ink); direction: ltr;
 .btn { border: 0; background: var(--leaf); color: var(--surface); padding: 12px 18px; border-radius: 12px; font-weight: 600; font-family: var(--font-display); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 :root[data-theme="dark"] .btn { color: #0f1a16; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn { color: #0f1a16; } }
-.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn.ghost { background: transparent; color: var(--ink) !important; border: 1px solid var(--line); }
 .btn:disabled { opacity: .5; cursor: default; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
@@ -250,6 +250,24 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmtT = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const ytUrl = (q) => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+const videoCard = (title, ar, en, lead = "تشرح") => `<div class="card video"><div class="video-head"><svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true"><rect width="34" height="24" rx="6" fill="#e62117"/><path d="M13.5 7v10l9-5z" fill="#fff"/></svg><div><b>شاهد الشرح بالفيديو</b><small>تفتح يوتيوب على مقاطع ${lead} «${esc(title)}»</small></div></div>
+      <div class="row"><a class="btn" href="${ytUrl(ar)}" target="_blank" rel="noopener">مقاطع بالعربي</a><a class="btn ghost" href="${ytUrl(en)}" target="_blank" rel="noopener">مقاطع بالإنجليزي</a></div></div>`;
+// YouTube searches for a drink: overrides where the plain name searches poorly
+const DRINK_YT = {
+  espresso: ["طريقة عمل الاسبريسو باريستا", "how to pull an espresso shot"],
+  doppio: ["طريقة عمل دبل اسبريسو", "how to make a double espresso doppio"],
+  japanese: ["طريقة عمل ايس في60 الطريقة اليابانية", "japanese iced coffee V60 recipe"],
+  v60: ["طريقة تحضير القهوة المقطرة V60", "V60 pour over recipe"],
+  arabic: ["طريقة عمل القهوة العربية السعودية بالهيل", "how to make arabic coffee gahwa"],
+  turkish: ["طريقة عمل القهوة التركية في الكنكة", "how to make turkish coffee cezve"],
+  moka: ["طريقة استخدام الموكا بوت", "how to use a moka pot"],
+  frenchpress: ["طريقة تحضير القهوة بالفرنش برس", "french press coffee recipe"],
+  aeropress: ["طريقة تحضير القهوة بالايروبرس", "aeropress recipe beginner"],
+  chemex: ["طريقة تحضير القهوة بالكيمكس", "chemex coffee recipe"],
+  kalita: ["طريقة تحضير القهوة بكاليتا ويف", "kalita wave recipe"],
+  coldbrew: ["طريقة عمل الكولد برو في البيت", "how to make cold brew coffee"]
+};
+const drinkYT = (d) => DRINK_YT[d.id] || ["طريقة عمل " + d.name.replace(/\s*\(.*\)/, "") + " باريستا", "how to make " + d.en.replace(/\s*\(.*\)/, "")];
 const r1 = (n) => Math.round(n * 10) / 10;
 // escape, then keep number ranges (2:45–3:15, 92–96°) left-to-right inside Arabic text
 const escN = (v) => esc(v).replace(/\d[\d.:]*\s?[–-]\s?\d[\d.:]*°?/g, (m) => `<bdi dir="ltr">${m}</bdi>`);
@@ -845,8 +863,7 @@ function renderLesson(id) {
   main.innerHTML = `<section class="view">
     <button class="back" id="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>كل الدروس</button>
     <div><p class="eyebrow">الدرس ${i + 1} من ${LESSONS.length} · ${esc(l.stage)}</p><h1>${esc(l.title)}</h1><p class="lead">${esc(l.sub)}</p></div>
-    <div class="card video"><div class="video-head"><svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true"><rect width="34" height="24" rx="6" fill="#e62117"/><path d="M13.5 7v10l9-5z" fill="#fff"/></svg><div><b>شاهد الشرح بالفيديو</b><small>تفتح يوتيوب على مقاطع تشرح «${esc(l.title)}»</small></div></div>
-      <div class="row"><a class="btn" href="${ytUrl(l.yt[0])}" target="_blank" rel="noopener">مقاطع بالعربي</a><a class="btn ghost" href="${ytUrl(l.yt[1])}" target="_blank" rel="noopener">مقاطع بالإنجليزي</a></div></div>
+    ${videoCard(l.title, l.yt[0], l.yt[1])}
     <article class="card prose">${l.body}</article>
     <div class="card"><h2>اختبر فهمك</h2><div id="quiz" class="quiz"></div></div>
     <div class="row">${nx ? `<button class="btn ghost" id="nextL">الدرس التالي: ${esc(nx.title)}</button>` : ""}</div>
@@ -1084,6 +1101,7 @@ function renderDrink(id) {
       <div style="min-width:0;flex:1"><p class="eyebrow num" style="direction:ltr;text-align:right">${esc(d.en)}</p><h1>${esc(d.name)}</h1><p class="lead">${esc(d.base)}</p></div>
       <button class="icon-btn" id="fav" aria-pressed="${fav}" aria-label="${fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}" style="color:var(--crema);font-size:1.2rem">${fav ? "★" : "☆"}</button>
     </div>
+    ${videoCard(d.name, ...drinkYT(d), "تشرح طريقة تحضير")}
     <div class="card cup">${cupSVG(d.layers)}<div class="layers">${legend.map(([k]) => `<span><i style="background:${L[k][1]};border:1px solid var(--line)"></i>${L[k][0]}</span>`).join("")}</div></div>
     <div class="facts">
       <div class="fact"><span>الكوب</span><b>${escN(d.cup)}</b></div>
