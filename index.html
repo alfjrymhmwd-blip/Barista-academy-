@@ -146,6 +146,11 @@ tr:last-child td { border-bottom: 0; }
 .opt { text-align: right; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 14px; }
 .opt.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--surface)); }
 .opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
+.player { width: 100%; aspect-ratio: 16 / 9; max-width: 100%; border: 0; border-radius: 12px; background: var(--scale-bg); display: grid; place-items: center; }
+.player .play { display: grid; justify-items: center; gap: 8px; color: #f3e6d6; font-family: var(--font-display); }
+.player .play svg { width: 64px; height: 45px; }
+.video-meta { display: grid; gap: 2px; }
+.video-meta small { color: var(--muted); font-size: .85rem; line-height: 1.5; }
 .video-head { display: flex; gap: 12px; align-items: center; }
 .video-head small { display: block; color: var(--muted); font-size: .85rem; line-height: 1.5; }
 a.btn { text-decoration: none; }
@@ -250,8 +255,73 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmtT = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const ytUrl = (q) => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
-const videoCard = (title, ar, en, lead = "تشرح") => `<div class="card video"><div class="video-head"><svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true"><rect width="34" height="24" rx="6" fill="#e62117"/><path d="M13.5 7v10l9-5z" fill="#fff"/></svg><div><b>شاهد الشرح بالفيديو</b><small>تفتح يوتيوب على مقاطع ${lead} «${esc(title)}»</small></div></div>
+// Hand-picked videos: [YouTube id, video title, who presents it ("" when the channel is not confirmed), language, note]
+const HOFF = "جيمس هوفمان، بطل العالم للباريستا";
+const LANCE = "لانس هيدريك، بطل العالم في اللاتيه آرت";
+const VIDEOS = {
+  "l:ratio": ["F4wrUP4c5P4", "Understanding Espresso: Ratio", HOFF, "en"],
+  "l:scale": ["aTFsBqhpLes", "Understanding Espresso: Dose", HOFF, "en"],
+  "l:beans": ["rQrsToOe6KU", "Every Coffee Roast Level Explained", "", "en"],
+  "l:grind": ["bgjvLQu5NlE", "A Beginner's Guide to Coffee Grinders", HOFF, "en"],
+  "l:water": ["jfElZfrmlRs", "The Best Water for Coffee: An Introduction", HOFF, "en"],
+  "l:extract": ["hQaV3w_XNiw", "Understanding Espresso: Brew Time", HOFF, "en"],
+  "l:espresso": ["1_XDwbW7YM4", "James Hoffmann Teaches Dan How to Brew and Drink Espresso", HOFF, "en"],
+  "l:dialin": ["TrQfn4jcWS8", "How to Dial In Espresso: Quick and Easy Guide", LANCE, "en"],
+  "l:milk": ["gTC3dJvwgUI", "How to Steam Milk for Latte Art", LANCE, "en"],
+  "l:latteart": ["kVEvII6YalE", "The Ultimate Guide to Latte Art", LANCE, "en", "رسمة القلب تبدأ عند الدقيقة 31:30 تقريبًا"],
+  "l:pourover": ["AI4ynXzkSQo", "The Ultimate V60 Technique", HOFF, "en"],
+  "l:clean": ["_NygAm8uBPg", "Clean Your Espresso Machine in 10 Minutes: A Barista's Guide", "", "en"],
+  "d:espresso": ["1_XDwbW7YM4", "James Hoffmann Teaches Dan How to Brew and Drink Espresso", HOFF, "en"],
+  "d:doppio": ["1_XDwbW7YM4", "James Hoffmann Teaches Dan How to Brew and Drink Espresso", HOFF, "en"],
+  "d:ristretto": ["F4wrUP4c5P4", "Understanding Espresso: Ratio", HOFF, "en", "يشرح الفرق بين الريستريتو والإسبريسو واللونغو بالنسبة"],
+  "d:lungo": ["F4wrUP4c5P4", "Understanding Espresso: Ratio", HOFF, "en", "يشرح الفرق بين الريستريتو والإسبريسو واللونغو بالنسبة"],
+  "d:americano": ["jpowuT5XLy0", "(Almost) All Coffee Drinks Explained", "", "en", "مقطع واحد يشرح أغلب مشروبات الإسبريسو"],
+  "d:longblack": ["jpowuT5XLy0", "(Almost) All Coffee Drinks Explained", "", "en", "مقطع واحد يشرح أغلب مشروبات الإسبريسو"],
+  "d:macchiato": ["jpowuT5XLy0", "(Almost) All Coffee Drinks Explained", "", "en", "مقطع واحد يشرح أغلب مشروبات الإسبريسو"],
+  "d:cortado": ["jpowuT5XLy0", "(Almost) All Coffee Drinks Explained", "", "en", "مقطع واحد يشرح أغلب مشروبات الإسبريسو"],
+  "d:piccolo": ["jpowuT5XLy0", "(Almost) All Coffee Drinks Explained", "", "en", "مقطع واحد يشرح أغلب مشروبات الإسبريسو"],
+  "d:flatwhite": ["jpowuT5XLy0", "(Almost) All Coffee Drinks Explained", "", "en", "مقطع واحد يشرح أغلب مشروبات الإسبريسو"],
+  "d:cappuccino": ["jpowuT5XLy0", "(Almost) All Coffee Drinks Explained", "", "en", "مقطع واحد يشرح أغلب مشروبات الإسبريسو"],
+  "d:latte": ["jpowuT5XLy0", "(Almost) All Coffee Drinks Explained", "", "en", "مقطع واحد يشرح أغلب مشروبات الإسبريسو"],
+  "d:spanish": ["StTSfijTW70", "طريقة عمل الاسبانش لاتيه", "", "ar"],
+  "d:icedspanish": ["StTSfijTW70", "طريقة عمل الاسبانش لاتيه", "", "ar"],
+  "d:dalgona": ["5YWSsKr8ypU", "Dalgona Whipped Coffee", "", "en"],
+  "d:coldbrew": ["AB0QLjroFss", "Everything I Learned About Cold Brew Coffee", HOFF, "en"],
+  "d:japanese": ["E0Bafu9PvkE", "Japanese Iced Coffee: V60 Brewing Guide", "", "en"],
+  "d:v60": ["AI4ynXzkSQo", "The Ultimate V60 Technique", HOFF, "en"],
+  "d:chemex": ["ikt-X5x7yoc", "The Chemex", "", "en"],
+  "d:frenchpress": ["st571DYYTR8", "The Ultimate French Press Technique", HOFF, "en"],
+  "d:aeropress": ["j6VlT_jUVPc", "The Ultimate AeroPress Technique", HOFF, "en"],
+  "d:moka": ["BfDLoIvb0w4", "The Ultimate Moka Pot Technique", HOFF, "en"],
+  "d:turkish": ["BCOg3hAp1h8", "Make Turkish Coffee Like A Boss", "", "en"],
+  "d:arabic": ["inD9kE3-pM8", "طريقة تحضير القهوة السعودية من الألف إلى الياء", "", "ar"],
+  "d:matcha": ["FvifrxJoMD0", "How to Make a Matcha Latte (Barista Tutorial Series)", "", "en"]
+};
+const YT_ICON = `<svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true"><rect width="34" height="24" rx="6" fill="#e62117"/><path d="M13.5 7v10l9-5z" fill="#fff"/></svg>`;
+const videoCard = (key, title, ar, en, lead = "تشرح") => {
+  const v = VIDEOS[key];
+  if (!v) return `<div class="card video"><div class="video-head">${YT_ICON}<div><b>شاهد الشرح بالفيديو</b><small>تفتح يوتيوب على مقاطع ${lead} «${esc(title)}»</small></div></div>
       <div class="row"><a class="btn" href="${ytUrl(ar)}" target="_blank" rel="noopener">مقاطع بالعربي</a><a class="btn ghost" href="${ytUrl(en)}" target="_blank" rel="noopener">مقاطع بالإنجليزي</a></div></div>`;
+  const [id, vt, who, lang, note] = v;
+  return `<div class="card video">
+    <button class="player" data-yt="${id}" aria-label="تشغيل المقطع: ${esc(vt)}"><span class="play">${YT_ICON}<b>شغّل المقطع هنا</b></span></button>
+    <div class="video-meta"><b dir="auto">${esc(vt)}</b>
+      <small>${who ? esc(who) + " · " : ""}${lang === "ar" ? "بالعربي" : "بالإنجليزي، ويمكنك تفعيل الترجمة العربية من زر الترجمة ⚙ في يوتيوب"}</small>
+      ${note ? `<small>${esc(note)}</small>` : ""}</div>
+    <div class="row"><a class="btn" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">افتح في يوتيوب</a>${lang === "ar" ? "" : `<a class="btn ghost" href="${ytUrl(ar)}" target="_blank" rel="noopener">مقاطع أخرى بالعربي</a>`}</div></div>`;
+};
+// play inside the app (youtube-nocookie embed), loaded only when tapped
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".player[data-yt]");
+  if (!b) return;
+  const f = document.createElement("iframe");
+  f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1&rel=0&playsinline=1";
+  f.title = b.getAttribute("aria-label");
+  f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.allowFullscreen = true;
+  f.className = "player";
+  b.replaceWith(f);
+});
 // YouTube searches for a drink: overrides where the plain name searches poorly
 const DRINK_YT = {
   espresso: ["طريقة عمل الاسبريسو باريستا", "how to pull an espresso shot"],
@@ -863,7 +933,7 @@ function renderLesson(id) {
   main.innerHTML = `<section class="view">
     <button class="back" id="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>كل الدروس</button>
     <div><p class="eyebrow">الدرس ${i + 1} من ${LESSONS.length} · ${esc(l.stage)}</p><h1>${esc(l.title)}</h1><p class="lead">${esc(l.sub)}</p></div>
-    ${videoCard(l.title, l.yt[0], l.yt[1])}
+    ${videoCard("l:" + l.id, l.title, l.yt[0], l.yt[1])}
     <article class="card prose">${l.body}</article>
     <div class="card"><h2>اختبر فهمك</h2><div id="quiz" class="quiz"></div></div>
     <div class="row">${nx ? `<button class="btn ghost" id="nextL">الدرس التالي: ${esc(nx.title)}</button>` : ""}</div>
@@ -1101,7 +1171,7 @@ function renderDrink(id) {
       <div style="min-width:0;flex:1"><p class="eyebrow num" style="direction:ltr;text-align:right">${esc(d.en)}</p><h1>${esc(d.name)}</h1><p class="lead">${esc(d.base)}</p></div>
       <button class="icon-btn" id="fav" aria-pressed="${fav}" aria-label="${fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}" style="color:var(--crema);font-size:1.2rem">${fav ? "★" : "☆"}</button>
     </div>
-    ${videoCard(d.name, ...drinkYT(d), "تشرح طريقة تحضير")}
+    ${videoCard("d:" + d.id, d.name, ...drinkYT(d), "تشرح طريقة تحضير")}
     <div class="card cup">${cupSVG(d.layers)}<div class="layers">${legend.map(([k]) => `<span><i style="background:${L[k][1]};border:1px solid var(--line)"></i>${L[k][0]}</span>`).join("")}</div></div>
     <div class="facts">
       <div class="fact"><span>الكوب</span><b>${escN(d.cup)}</b></div>
